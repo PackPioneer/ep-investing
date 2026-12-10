@@ -1,15 +1,16 @@
 "use client";
 
 import { useState, useEffect, createContext, useContext, useCallback } from "react";
-import { ArrowRight, X, CreditCard } from "lucide-react";
+import { X } from "lucide-react";
 import { useUser } from "@clerk/nextjs";
 
 const PaywallContext = createContext(null);
 
 // Nudge starts showing on this date; before it, triggerPaywall is a no-op.
 const NUDGE_START_DATE = new Date("2026-11-01");
-// Hard block (non-dismissible) kicks in after the free period ends.
-const HARD_BLOCK_DATE = new Date("2027-01-01");
+// Blanket hard block disabled — gating is now per-feature (jobs/investor/releases),
+// and Premium isn't available until Feb 15, so no non-dismissible lock before then.
+const HARD_BLOCK_DATE = new Date("2099-01-01");
 
 export function PaywallProvider({ children }) {
   const { user } = useUser();
@@ -66,35 +67,27 @@ export function PaywallProvider({ children }) {
                 <X size={18} />
               </button>
             )}
-            <div className="w-12 h-12 rounded-xl bg-[#f2f4f6] flex items-center justify-center mb-5">
-              <CreditCard size={22} className="text-[#2d6a4f]" />
-            </div>
-            <h2 style={{ fontFamily: "Georgia, serif" }} className="text-2xl text-[#0f1a14] mb-2">
-              {isHardBlock ? "Subscription required" : "You're using EP Network free"}
+            <div className="text-sm font-mono font-bold uppercase tracking-wide text-[#2d6a4f] text-center mb-2">Coming in 2027</div>
+            <h2 style={{ fontFamily: "var(--font-display), sans-serif" }} className="text-2xl text-[#0f1a14] mb-2">
+              EP Network Pro
             </h2>
-            <p className="text-[#4a5568] text-sm leading-relaxed mb-6">
-              {isHardBlock
-                ? "Your free access period has ended. Add a payment method to continue using EP Network."
-                : "Add your card now to keep access after December 31, 2026 — no charge until then. Cancel anytime before December 31."}
+            <p className="text-[#4a5568] text-sm leading-relaxed mb-4">
+              Your profile and listing stay free. Pro unlocks more when it launches:
             </p>
-            <div className="flex flex-col gap-3">
-              <button
-                onClick={handleStripe}
-                className="w-full flex items-center justify-center gap-2 bg-[#2d6a4f] text-white font-semibold text-sm rounded-lg py-3 hover:bg-[#235a40] transition-all">
-                Add payment method <ArrowRight size={14} />
-              </button>
-              {!isHardBlock && (
-                <button onClick={() => setShowModal(false)}
-                  className="w-full text-center text-xs text-[#718096] font-mono py-2 hover:text-[#0f1a14] transition-colors">
-                  Remind me later
-                </button>
-              )}
-            </div>
-            {!isHardBlock && (
-              <p className="text-xs text-[#a0aec0] font-mono text-center mt-4">
-                Free until December 31, 2026 · No charge today
-              </p>
-            )}
+            <ul className="text-sm text-[#4a5568] flex flex-col gap-2 mb-6">
+              <li className="flex gap-2"><span className="text-[#2d6a4f]">•</span> Post open roles on the EP job board</li>
+              <li className="flex gap-2"><span className="text-[#2d6a4f]">•</span> Investor relations — show your backers, what you&apos;re looking for, and an IR contact</li>
+              <li className="flex gap-2"><span className="text-[#2d6a4f]">•</span> Publish full releases across the EP newsroom, not just your own page</li>
+              <li className="flex gap-2"><span className="text-[#2d6a4f]">•</span> Put your profile in front of the right investors and partners</li>
+              <li className="flex gap-2"><span className="text-[#2d6a4f]">•</span> Keep your page auto-updated from your website</li>
+            </ul>
+            <button onClick={() => setShowModal(false)}
+              className="w-full flex items-center justify-center bg-[#2d6a4f] text-white font-semibold text-sm rounded-lg py-3 hover:bg-[#235a40] transition-all">
+              Continue
+            </button>
+            <p className="text-xs text-[#2d6a4f] font-mono text-center mt-4">
+              Available Feb. 15
+            </p>
           </div>
         </div>
       )}
