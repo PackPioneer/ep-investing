@@ -293,6 +293,11 @@ function SearchResults() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [inputValue, setInputValue] = useState(query);
+  // `term` is the committed search that's actually fetched/displayed. It is the
+  // source of truth (not the URL), because router.push() to the same /search
+  // path with only a changed ?q is a no-op in the App Router and won't re-run
+  // the URL-keyed effect. Every handler sets `term` + runs the fetch directly.
+  const [term, setTerm] = useState(query);
   const [activeTab, setActiveTab] = useState("companies");
   const [showFilters, setShowFilters] = useState(false);
 
@@ -303,21 +308,40 @@ function SearchResults() {
   const [modelFilter, setModelFilter] = useState(null);
   const [signalFilter, setSignalFilter] = useState(null); // "raising" | "hiring" | "partnerships"
 
-useEffect(() => {
-    setInputValue(query);
+  // Runs the actual search. Called directly by every handler so the fetch never
+  // depends on the URL changing (which router.push can't do on the same path).
+  const runSearch = (q) => {
     setLoading(true);
     setPage(1);
-    const url = `/api/search?q=${encodeURIComponent(query)}&page=1`;
+    const url = `/api/search?q=${encodeURIComponent(q)}&page=1`;
     fetch(url)
       .then(r => r.json())
       .then(data => { setResults(data); setMeta(data.meta || {}); setLoading(false); })
       .catch(() => setLoading(false));
+  };
+
+  // Initial fetch on mount.
+  useEffect(() => {
+    runSearch(query);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Sync to external URL changes only (shared links, homepage nav, back/forward).
+  // In-page searches set `term` themselves, so query===term here and we skip —
+  // avoiding a duplicate fetch.
+  useEffect(() => {
+    if (query !== term) {
+      setTerm(query);
+      setInputValue(query);
+      runSearch(query);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
 
   const loadMore = async () => {
     const nextPage = page + 1;
     setLoadingMore(true);
-    const url = `/api/search?q=${encodeURIComponent(query)}&page=${nextPage}`;
+    const url = `/api/search?q=${encodeURIComponent(term)}&page=${nextPage}`;
     const data = await fetch(url).then(r => r.json());
     setResults(prev => ({
       companies: [...prev.companies, ...(data.companies || [])],
@@ -329,11 +353,13 @@ useEffect(() => {
     setLoadingMore(false);
   };
   const handleSearch = (e) => {
-    e.preventDefault();
-    if (inputValue.trim()) {
-      posthog.capture("search_performed", { query: inputValue, source: "search_page" });
-      router.push(`/search?q=${encodeURIComponent(inputValue)}`);
-    } else router.push("/search?q=");
+    if (e?.preventDefault) e.preventDefault();
+    const q = inputValue.trim();
+    setTerm(q);
+    runSearch(q);
+    try { posthog.capture("search_performed", { query: q, source: "search_page" }); } catch {}
+    // Keep the URL shareable; harmless no-op visually when already on /search.
+    router.push(q ? `/search?q=${encodeURIComponent(q)}` : "/search?q=");
   };
 
   const clearAllFilters = () => {
@@ -343,7 +369,7 @@ useEffect(() => {
 
   // Applying a filter drops any active text search, so the filter runs against
   // the whole database instead of just the current search results.
-  const dropQuery = () => { if (query) { setInputValue(""); router.push("/search?q="); } };
+  const dropQuery = () => { if (term) { setInputValue(""); setTerm(""); runSearch(""); router.push("/search?q="); } };
 
   const activeFilterCount = [industryFilter, stageFilter, geoFilter, modelFilter, signalFilter].filter(Boolean).length;
 
@@ -396,9 +422,9 @@ useEffect(() => {
               placeholder="Search companies, investors, grants…"
               className="w-full py-3.5 bg-transparent outline-none text-sm text-[#0f1a14] placeholder-[#718096]"
             />
-            {(inputValue || query) && (
+            {(inputValue || term) && (
               <button type="button" aria-label="Clear search"
-                onClick={() => { setInputValue(""); clearAllFilters(); router.push("/search"); }}
+                onClick={() => { setInputValue(""); clearAllFilters(); setTerm(""); runSearch(""); router.push("/search"); }}
                 className="text-[#718096] hover:text-[#0f1a14] flex-shrink-0 transition-colors">
                 <X size={15} />
               </button>
@@ -510,7 +536,7 @@ useEffect(() => {
 
       <div className="flex items-center justify-between mb-6">
         <h1 style={{ fontFamily: 'var(--font-display), sans-serif' }} className="text-2xl text-[#0f1a14]">
-          {query ? <>Results for <em className="text-[#2d6a4f]">"{query}"</em></> : "Browse all"}
+          {term ? <>Results for <em className="text-[#2d6a4f]">"{term}"</em></> : "Browse all"}
         </h1>
       </div>
 
