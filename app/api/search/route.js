@@ -12,7 +12,7 @@ export async function GET(req) {
     const from = (page - 1) * limit;
     const to = from + limit - 1;
 
-    let companiesQuery = supabase.from('companies').select('*', { count: 'exact' }).neq('is_hidden', true).range(from, to);
+    let companiesQuery = supabase.from('companies').select('*', { count: 'exact' }).neq('is_hidden', true).order('id', { ascending: false }).range(from, to);
     let investorsQuery = supabase.from('vc_firms').select('*', { count: 'exact' }).neq('is_hidden', true).range(from, to);
     let grantsQuery = supabase.from('grants').select('*', { count: 'exact' }).range(from, to);
 
@@ -40,8 +40,20 @@ export async function GET(req) {
     if (investorsError) console.error('Investors search error:', investorsError);
     if (grantsError) console.error('Grants search error:', grantsError);
 
+    // Surface claimed companies first so the top of the directory is companies
+    // that have claimed and filled out their profile. Array.sort is stable, so
+    // within each group the id-desc (newest-first) order from the query holds.
+    const isClaimed = (c) => !!(
+      c.claim_status === 'approved' ||
+      c.clerk_organization_id ||
+      c.claimed_by_clerk_user_id ||
+      c.clerk_user_id
+    );
+    const orderedCompanies = (companies || []).slice()
+      .sort((a, b) => (isClaimed(b) ? 1 : 0) - (isClaimed(a) ? 1 : 0));
+
     return Response.json({
-      companies: companies || [],
+      companies: orderedCompanies,
       investors: investors || [],
       grants: grants || [],
       meta: {
