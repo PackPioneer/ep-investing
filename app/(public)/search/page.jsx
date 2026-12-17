@@ -300,6 +300,9 @@ function SearchResults() {
   const [term, setTerm] = useState(query);
   const [activeTab, setActiveTab] = useState("companies");
   const [showFilters, setShowFilters] = useState(false);
+  // How many results to render. Starts at 100; "Load more" reveals the next 100.
+  const PAGE_SIZE = 100;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   // Filter state
   const [industryFilter, setIndustryFilter] = useState(null);
@@ -338,20 +341,11 @@ function SearchResults() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
 
-  const loadMore = async () => {
-    const nextPage = page + 1;
-    setLoadingMore(true);
-    const url = `/api/search?q=${encodeURIComponent(term)}&page=${nextPage}`;
-    const data = await fetch(url).then(r => r.json());
-    setResults(prev => ({
-      companies: [...prev.companies, ...(data.companies || [])],
-      investors: [...prev.investors, ...(data.investors || [])],
-      grants: [...prev.grants, ...(data.grants || [])],
-    }));
-    setMeta(data.meta || {});
-    setPage(nextPage);
-    setLoadingMore(false);
-  };
+  // Reset to the first 100 whenever the visible list changes (new search, tab
+  // switch, or a filter toggle), so "Load more" always starts fresh.
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [term, activeTab, industryFilter, stageFilter, geoFilter, modelFilter, signalFilter]);
   const handleSearch = (e) => {
     if (e?.preventDefault) e.preventDefault();
     const q = inputValue.trim();
@@ -566,39 +560,34 @@ function SearchResults() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {activeTab === "companies" && (
             companies.length > 0
-              ? companies.map(c => <CompanyCard key={c.id} company={c} />)
+              ? companies.slice(0, visibleCount).map(c => <CompanyCard key={c.id} company={c} />)
               : <div className="col-span-3 text-center py-20 text-[#718096] font-mono text-sm">No companies match these filters</div>
           )}
           {activeTab === "investors" && (
             investors.length > 0
-              ? investors.map(i => <InvestorCard key={i.id} investor={i} />)
+              ? investors.slice(0, visibleCount).map(i => <InvestorCard key={i.id} investor={i} />)
               : <div className="col-span-3 text-center py-20 text-[#718096] font-mono text-sm">No investors match these filters</div>
           )}
           {activeTab === "grants" && (
             grants.length > 0
-              ? grants.map(g => <GrantCard key={g.id} grant={g} />)
+              ? grants.slice(0, visibleCount).map(g => <GrantCard key={g.id} grant={g} />)
               : <div className="col-span-3 text-center py-20 text-[#718096] font-mono text-sm">No grants match these filters</div>
           )}
   </div>
       )}
-      {!loading && (
-        <div className="col-span-3 flex justify-center mt-6">
-          {activeTab === "companies" && allCompanies.length < (meta.companiesTotal || 0) && (
-            <button onClick={loadMore} disabled={loadingMore}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl border border-[#2d6a4f] text-[#2d6a4f] text-sm font-mono hover:bg-[rgba(45,106,79,0.08)] transition-all disabled:opacity-50">
-              {loadingMore ? <Loader2 size={14} className="animate-spin" /> : null}
-              {loadingMore ? "Loading…" : `Load more (${meta.companiesTotal - allCompanies.length} remaining)`}
+      {!loading && (() => {
+        const activeList = activeTab === "companies" ? companies : activeTab === "investors" ? investors : grants;
+        const remaining = activeList.length - visibleCount;
+        if (remaining <= 0) return null;
+        return (
+          <div className="flex justify-center mt-8">
+            <button onClick={() => setVisibleCount(v => v + PAGE_SIZE)}
+              className="flex items-center gap-2 px-6 py-2.5 rounded-xl border border-[#2d6a4f] text-[#2d6a4f] text-sm font-mono hover:bg-[rgba(45,106,79,0.08)] transition-all">
+              Load more ({remaining.toLocaleString()} more)
             </button>
-          )}
-          {activeTab === "investors" && allInvestors.length < (meta.investorsTotal || 0) && (
-            <button onClick={loadMore} disabled={loadingMore}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl border border-[#2d6a4f] text-[#2d6a4f] text-sm font-mono hover:bg-[rgba(45,106,79,0.08)] transition-all disabled:opacity-50">
-              {loadingMore ? <Loader2 size={14} className="animate-spin" /> : null}
-              {loadingMore ? "Loading…" : `Load more (${meta.investorsTotal - allInvestors.length} remaining)`}
-            </button>
-          )}
-        </div>
-      )}
+          </div>
+        );
+      })()}
     </div>
   );
 }
