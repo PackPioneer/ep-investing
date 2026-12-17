@@ -9,11 +9,34 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
-// Resolve the company this user can manage, via Clerk Organization membership.
+// The primary email for a Clerk user. Used only for the self-heal fallback
+// below, so a Clerk hiccup returns null rather than throwing.
+async function getUserEmail(userId) {
+  try {
+    const client = await clerkClient();
+    const u = await client.users.getUser(userId);
+    const primary =
+      (u.emailAddresses || []).find((e) => e.id === u.primaryEmailAddressId) ||
+      (u.emailAddresses || [])[0];
+    return primary?.emailAddress?.toLowerCase() || null;
+  } catch {
+    return null;
+  }
+}
+
+// Resolve the company this user can manage.
 // Any member of the company's org can view and edit (multi-user team support).
+//
+// IMPORTANT: a brand-new account's linkage (companies.clerk_user_id, the Clerk
+// Organization, org membership) is written asynchronously by the user.created
+// webhook. Clerk redirects the user to the dashboard before that webhook lands,
+// so for the first few seconds the org/legacy lookups below find nothing — which
+// made the first profile save fail ("No company found") until a retry. To remove
+// that race, if the fast paths miss we self-heal by matching the user's email to
+// an approved company claim, link the account on the spot, and return it.
 async function resolveCompanyForUser(userId) {
-  // Org membership (multi-user teams). Wrapped so a Clerk hiccup can't 500 the
-  // whole dashboard — fall through to the legacy owner/claimant lookup instead.
+  // 1. Org membership (multi-user teams). Wrapped so a Clerk hiccup can't 500 the
+  //    whole dashboard — fall through to the legacy owner/claimant lookup instead.
   let orgIds = [];
   try {
     const client = await clerkClient();
@@ -32,13 +55,70 @@ async function resolveCompanyForUser(userId) {
     if (data && data[0]) return data[0];
   }
 
+  // 2. Legacy owner / claimant columns.
   const { data: legacy } = await supabase
     .from("companies")
     .select("*")
     .or(`clerk_user_id.eq.${userId},claimed_by_clerk_user_id.eq.${userId}`)
     .order("id", { ascending: true })
     .limit(1);
-  return (legacy && legacy[0]) || null;
+  if (legacy && legacy[0]) return legacy[0];
+
+  // 3. Self-heal by email — covers the window before the user.created webhook has
+  //    run. Find this user's approved/completed company claim and link it now.
+  const email = await getUserEmail(userId);
+  if (!email) return null;
+
+  let targetId = null;
+
+  // Current claim flow (claim_requests).
+  const { data: cr } = await supabase
+    .from("claim_requests")
+    .select("target_id")
+    .ilike("claimant_email", email)
+    .eq("profile_type", "company")
+    .in("status", ["approved", "completed"])
+    .order("reviewed_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  targetId = cr?.target_id || null;
+
+  // Legacy claims table.
+  if (!targetId) {
+    const { data: c2 } = await supabase
+      .from("claims")
+      .select("matched_company_id")
+      .ilike("contact_email", email)
+      .eq("status", "approved")
+      .not("matched_company_id", "is", null)
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    targetId = c2?.matched_company_id || null;
+  }
+
+  if (!targetId) return null;
+
+  const { data: co } = await supabase
+    .from("companies")
+    .select("*")
+    .eq("id", targetId)
+    .maybeSingle();
+  if (!co) return null;
+
+  // Persist the linkage so future requests hit the fast path and the webhook
+  // (which checks clerk_user_id / already-set org) stays a harmless no-op.
+  if (!co.clerk_user_id) {
+    try {
+      await supabase
+        .from("companies")
+        .update({ clerk_user_id: userId, claimed_by_clerk_user_id: co.claimed_by_clerk_user_id || userId })
+        .eq("id", targetId);
+    } catch { /* non-fatal: we still return the resolved company */ }
+    co.clerk_user_id = userId;
+  }
+
+  return co;
 }
 
 export async function GET() {
