@@ -118,13 +118,9 @@ function CompanyCard({ company }) {
         ))}
       </div>
 
-      {/* Long business-model prose: render as a clean block, not a pill */}
-      {model && !MODEL_LABELS[model] && model.length > 20 && (
-        <div className="bg-[#f4f6f9] border border-[#e8eaee] rounded-lg px-3 py-2">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-[#718096] mb-1">Business model</p>
-          <p className="text-xs text-[#4a5568] leading-relaxed line-clamp-3 font-light">{model}</p>
-        </div>
-      )}
+      {/* Long business-model prose is intentionally hidden on the discover grid
+          to keep cards uniform height. It still shows on the company's own
+          profile page. (Short model labels still appear as a pill above.) */}
 
       {/* Description */}
       {(company.description || company.core_technology) && (
