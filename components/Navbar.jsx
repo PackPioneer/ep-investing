@@ -72,26 +72,26 @@ export default function Navbar() {
                       <div className="absolute right-0 top-full mt-1 w-56 bg-white border border-[#e8eaee] rounded-xl shadow-lg z-50 overflow-hidden">
                         <Link href="/onboarding/company" onClick={() => setJoinOpen(false)}
                           className="flex flex-col px-4 py-3 hover:bg-[#fafbfc] transition-colors">
-                          <span className="text-sm font-semibold text-[#0f1a14]">I'm a Company</span>
+                          <span className="text-sm font-semibold text-[#0f1a14]">Company</span>
                           <span className="text-xs text-[#718096] mt-0.5">Claim your profile</span>
                         </Link>
                         <div className="border-t border-[#e8eaee]" />
                         <Link href="/onboarding/investor" onClick={() => setJoinOpen(false)}
                           className="flex flex-col px-4 py-3 hover:bg-[#fafbfc] transition-colors">
-                          <span className="text-sm font-semibold text-[#0f1a14]">I'm an Investor</span>
+                          <span className="text-sm font-semibold text-[#0f1a14]">Investor</span>
                           <span className="text-xs text-[#718096] mt-0.5">Get deal flow access</span>
                         </Link>
               
                         <div className="border-t border-[#e8eaee]" />
                         <Link href="/onboarding/ngo" onClick={() => setJoinOpen(false)}
                           className="flex flex-col px-4 py-3 hover:bg-[#fafbfc] transition-colors">
-                          <span className="text-sm font-semibold text-[#0f1a14]">I'm an NGO</span>
+                          <span className="text-sm font-semibold text-[#0f1a14]">NGO</span>
                           <span className="text-xs text-[#718096] mt-0.5">List your organization</span>
                         </Link>
                         <div className="border-t border-[#e8eaee]" />
                         <Link href="/onboarding/individual" onClick={() => setJoinOpen(false)}
                           className="flex flex-col px-4 py-3 hover:bg-[#fafbfc] transition-colors">
-                          <span className="text-sm font-semibold text-[#0f1a14]">I'm an Individual</span>
+                          <span className="text-sm font-semibold text-[#0f1a14]">Individual</span>
                           <span className="text-xs text-[#718096] mt-0.5">Follow the energy transition</span>
                         </Link>
                       </div>
