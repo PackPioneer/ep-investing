@@ -158,7 +158,7 @@ export default function InvestorsPage() {
               Climate Investors
             </h1>
             <p className="text-[#4a5568] text-base font-light max-w-xl">
-              VCs, angel investors, family offices, and philanthropic funders deploying capital across the energy transition.
+              VCs, angel investors, family offices, and philanthropic funds
             </p>
           </div>
           <div className="text-right">
