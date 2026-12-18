@@ -128,6 +128,12 @@ export default function InvestorsPage() {
   const [search, setSearch] = useState("");
   const [industry, setIndustry] = useState("All");
   const [stage, setStage] = useState("All");
+  // Show 50, then "Load more" reveals the next 50.
+  const PAGE_SIZE = 50;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  // Reset to the first 50 whenever the filtered list changes.
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [search, industry, stage]);
 
   useEffect(() => {
     fetch("/api/investors")
@@ -223,9 +229,19 @@ export default function InvestorsPage() {
             <p className="text-[#718096] text-sm">No investors found</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.map(inv => <InvestorCard key={inv.id} investor={inv} />)}
-          </div>
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filtered.slice(0, visibleCount).map(inv => <InvestorCard key={inv.id} investor={inv} />)}
+            </div>
+            {filtered.length > visibleCount && (
+              <div className="flex justify-center mt-8">
+                <button onClick={() => setVisibleCount(v => v + PAGE_SIZE)}
+                  className="flex items-center gap-2 px-6 py-2.5 rounded-xl border border-[#2d6a4f] text-[#2d6a4f] text-sm font-mono hover:bg-[rgba(45,106,79,0.08)] transition-all">
+                  Load more ({(filtered.length - visibleCount).toLocaleString()} more)
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         <div className="mt-14 bg-white border border-[#e8eaee] rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-6">
