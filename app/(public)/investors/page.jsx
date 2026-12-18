@@ -6,6 +6,42 @@ import { investorPath } from "@/lib/slug";
 
 const FOCUSES = ["All", "solar", "wind", "hydrogen", "nuclear", "battery tech", "electric vehicles", "carbon capture", "decarbonization", "renewables", "climate", "water", "mobility", "circular economy", "food tech"];
 
+// Investment-round options (canonical). The source data is messy
+// ("seed"/"Seed", "series_a"/"Series A"/"series-a", "pre-seed"…), so we map every
+// raw value to one of these keys before filtering.
+const STAGE_OPTIONS = [
+  { value: "pre_seed", label: "Pre-Seed" },
+  { value: "seed", label: "Seed" },
+  { value: "series_a", label: "Series A" },
+  { value: "series_b", label: "Series B" },
+  { value: "series_c", label: "Series C" },
+  { value: "growth", label: "Growth" },
+  { value: "early_stage", label: "Early Stage" },
+  { value: "late_stage", label: "Late Stage" },
+  { value: "infrastructure", label: "Infrastructure" },
+  { value: "private_equity", label: "Private Equity" },
+  { value: "debt", label: "Debt" },
+];
+
+const STAGE_ALIASES = {
+  pre_seed: "pre_seed", preseed: "pre_seed", pre_series_a: "pre_seed",
+  seed: "seed",
+  series_a: "series_a", a: "series_a",
+  series_b: "series_b", b: "series_b",
+  series_c: "series_c", c: "series_c",
+  growth: "growth", growth_equity: "growth",
+  early_stage: "early_stage",
+  late_stage: "late_stage",
+  infrastructure: "infrastructure",
+  private_equity: "private_equity", buyout: "private_equity", pe: "private_equity",
+  debt: "debt", private_debt: "debt", venture_debt: "debt",
+};
+
+const normalizeStage = (s) => {
+  const t = String(s || "").toLowerCase().trim().replace(/[\s\-]+/g, "_");
+  return STAGE_ALIASES[t] || t;
+};
+
 function InvestorCard({ investor }) {
   const website = investor.url || investor.website;
   const domain = website ? new URL(website).hostname.replace("www.", "") : null;
@@ -90,7 +126,8 @@ export default function InvestorsPage() {
   const [investors, setInvestors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [type, setType] = useState("All");
+  const [industry, setIndustry] = useState("All");
+  const [stage, setStage] = useState("All");
 
   useEffect(() => {
     fetch("/api/investors")
@@ -104,8 +141,11 @@ export default function InvestorsPage() {
       inv.name?.toLowerCase().includes(search.toLowerCase()) ||
       inv.description?.toLowerCase().includes(search.toLowerCase()) ||
       inv.climate_focus_areas?.some(f => f.toLowerCase().includes(search.toLowerCase()));
-    const matchType = type === "All" || inv.climate_focus_areas?.some(f => f.toLowerCase().includes(type.toLowerCase()));
-    return matchSearch && matchType;
+    const matchIndustry = industry === "All" ||
+      inv.climate_focus_areas?.some(f => f.toLowerCase().includes(industry.toLowerCase()));
+    const matchStage = stage === "All" ||
+      (inv.investment_stages || []).some(s => normalizeStage(s) === stage);
+    return matchSearch && matchIndustry && matchStage;
   });
 
   return (
@@ -137,17 +177,36 @@ export default function InvestorsPage() {
               placeholder="Search by name, focus, or sector…"
               className="flex-1 bg-transparent text-sm text-[#0f1a14] placeholder-[#a0aec0] outline-none" />
           </div>
-          <div className="flex flex-wrap gap-2">
-            {FOCUSES.map(f => (
-             <button key={f} onClick={() => setType(f)}
-               className={`text-xs font-mono px-3 py-2 rounded-lg border transition-all ${
-                 type === f
-                   ? "border-[#2d6a4f] bg-[rgba(45,106,79,0.08)] text-[#2d6a4f]"
-                   : "border-[#e8eaee] bg-white text-[#4a5568] hover:border-[#2d6a4f] hover:text-[#2d6a4f]"
-                }`}>
-                {f === "All" ? "All types" : f}
-               </button>
-             ))}
+          <div className="flex flex-wrap gap-3">
+            {/* Round / stage dropdown */}
+            <div className="relative">
+              <select value={stage} onChange={e => setStage(e.target.value)}
+                className="appearance-none text-sm font-medium pl-4 pr-9 py-3 rounded-xl border border-[#dbdfe4] bg-white text-[#0f1a14] cursor-pointer outline-none focus:border-[#2d6a4f] hover:border-[#2d6a4f] transition-all">
+                <option value="All">All rounds</option>
+                {STAGE_OPTIONS.map(s => (
+                  <option key={s.value} value={s.value}>{s.label}</option>
+                ))}
+              </select>
+              <svg className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#718096]" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </div>
+
+            {/* Industry dropdown */}
+            <div className="relative">
+              <select value={industry} onChange={e => setIndustry(e.target.value)}
+                className="appearance-none text-sm font-medium pl-4 pr-9 py-3 rounded-xl border border-[#dbdfe4] bg-white text-[#0f1a14] cursor-pointer outline-none focus:border-[#2d6a4f] hover:border-[#2d6a4f] transition-all capitalize">
+                {FOCUSES.map(f => (
+                  <option key={f} value={f}>{f === "All" ? "All industries" : f}</option>
+                ))}
+              </select>
+              <svg className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#718096]" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </div>
+
+            {(stage !== "All" || industry !== "All" || search) && (
+              <button onClick={() => { setStage("All"); setIndustry("All"); setSearch(""); }}
+                className="text-xs font-mono px-3 py-2 rounded-lg border border-[#e8eaee] bg-white text-[#718096] hover:text-[#e53e3e] hover:border-[#e53e3e] transition-all">
+                Clear
+              </button>
+            )}
           </div>
         </div>
 
