@@ -72,7 +72,7 @@ function CompanyCard({ company }) {
 
   return (
     <Link href={`/companies/${company.slug || company.id}`}
-      className="bg-[#ffffff] border border-[#e8eaee] rounded-xl p-5 flex flex-col gap-3 hover:border-[#2d6a4f] hover:bg-[#fafbfc] transition-all group">
+      className="bg-[#ffffff] border border-[#e8eaee] rounded-xl p-5 flex flex-col gap-3 hover:border-[#2d6a4f] hover:bg-[#fafbfc] transition-all group h-full min-h-[260px]">
 
       {/* Top row: logo + name + chevron */}
       <div className="flex items-start justify-between gap-3">
@@ -192,7 +192,7 @@ function CompanyCard({ company }) {
 function InvestorCard({ investor }) {
   return (
     <Link href={investorPath(investor)}
-      className="bg-[#ffffff] border border-[#e8eaee] rounded-xl p-5 flex flex-col gap-3 hover:border-[#2d6a4f] hover:bg-[#fafbfc] transition-all group">
+      className="bg-[#ffffff] border border-[#e8eaee] rounded-xl p-5 flex flex-col gap-3 hover:border-[#2d6a4f] hover:bg-[#fafbfc] transition-all group h-full min-h-[260px]">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           {investor.logo_url ? (
@@ -236,7 +236,7 @@ function InvestorCard({ investor }) {
 function GrantCard({ grant }) {
   return (
     <Link href={grant.application_url || grant.url || "/grants"} target="_blank" rel="noopener noreferrer"
-    className="bg-[#ffffff] border border-[#e8eaee] rounded-xl p-5 flex flex-col gap-3 hover:border-[#2d6a4f] hover:bg-[#fafbfc] transition-all group">
+    className="bg-[#ffffff] border border-[#e8eaee] rounded-xl p-5 flex flex-col gap-3 hover:border-[#2d6a4f] hover:bg-[#fafbfc] transition-all group h-full min-h-[260px]">
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold text-[#0f1a14] text-sm group-hover:text-[#2d6a4f] transition-colors leading-snug">
           {grant.title || grant.name}
@@ -553,7 +553,7 @@ function SearchResults() {
           <p className="text-[#4a5568] text-sm font-mono">Scanning the ecosystem…</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-fr">
           {activeTab === "companies" && (
             companies.length > 0
               ? companies.slice(0, visibleCount).map(c => <CompanyCard key={c.id} company={c} />)
