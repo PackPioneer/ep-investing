@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from "react";
 import { formatSector } from "@/lib/sectors";
 import { investorPath } from "@/lib/slug";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Search, Building2, Wallet, FileText, Loader2, ArrowLeft, MapPin, Calendar, ChevronRight, Globe, TrendingUp, Users, SlidersHorizontal, X, BadgeCheck } from "lucide-react";
+import { Search, Building2, Wallet, FileText, Loader2, ArrowLeft, MapPin, ChevronRight, Globe, TrendingUp, Users, SlidersHorizontal, X, BadgeCheck } from "lucide-react";
 import Link from "next/link";
 import posthog from "posthog-js";
 
@@ -72,7 +72,7 @@ function CompanyCard({ company }) {
 
   return (
     <Link href={`/companies/${company.slug || company.id}`}
-      className="bg-[#ffffff] border border-[#e8eaee] rounded-xl p-5 flex flex-col gap-3 hover:border-[#2d6a4f] hover:bg-[#fafbfc] transition-all group h-full min-h-[260px]">
+      className="bg-[#ffffff] border border-[#e8eaee] rounded-xl p-5 flex flex-col gap-3 hover:border-[#2d6a4f] hover:bg-[#fafbfc] transition-all group h-full min-h-[210px]">
 
       {/* Top row: logo + name + chevron */}
       <div className="flex items-start justify-between gap-3">
@@ -129,32 +129,32 @@ function CompanyCard({ company }) {
         </p>
       )}
 
-      {/* Signal badges */}
-      {(company.looking_to_raise || company.is_hiring || company.seeking_partnerships) && (
-        <div className="flex flex-wrap gap-1.5">
+      {/* Signals + contact — all on one row (wraps only if several at once) */}
+      {(company.looking_to_raise || company.is_hiring || company.seeking_partnerships || (company.show_contact && company.primary_contact_email)) && (
+        <div className="flex flex-wrap items-center gap-1.5">
           {company.looking_to_raise && (
-            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1">
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
               Raising
             </span>
           )}
           {company.is_hiring && (
-            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200 flex items-center gap-1">
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
               Hiring
             </span>
           )}
           {company.seeking_partnerships && (
-            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1">
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
               Partnerships
+            </span>
+          )}
+          {company.show_contact && company.primary_contact_email && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#f2f4f6] border border-[#c8d8cc] text-[#2d6a4f]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2d6a4f]" />
+              Open to contact
             </span>
           )}
         </div>
       )}
-{company.show_contact && company.primary_contact_email && (
-  <span className="inline-flex items-center gap-1 text-xs font-mono px-2 py-0.5 rounded-full bg-[#f2f4f6] border border-[#c8d8cc] text-[#2d6a4f]">
-    <span className="w-1.5 h-1.5 rounded-full bg-[#2d6a4f]" />
-    Open to contact
-  </span>
-)}
       {/* Customer segments */}
       {segments.length > 0 && (
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -172,11 +172,6 @@ function CompanyCard({ company }) {
         {(company.location) && (
           <span className="text-[10px] text-[#718096] flex items-center gap-1 font-mono">
             <MapPin size={10} /> {company.location}
-          </span>
-        )}
-        {company.founding_year && (
-          <span className="text-[10px] text-[#718096] flex items-center gap-1 font-mono">
-            <Calendar size={10} /> {company.founding_year}
           </span>
         )}
         {geos.slice(0, 2).map(g => (
