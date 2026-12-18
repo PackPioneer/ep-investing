@@ -154,10 +154,6 @@ export default function InvestorsPage() {
 
         <div className="flex items-end justify-between gap-6 flex-wrap mb-10">
           <div>
-            <div className="inline-flex items-center gap-2 text-[#2d6a4f] text-xs font-mono tracking-widest uppercase border border-[#c8d8cc] bg-white rounded-full px-3 py-1.5 mb-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2d6a4f]" />
-              Investors
-            </div>
             <h1 style={{ fontFamily: 'var(--font-display), sans-serif' }} className="text-5xl text-[#0f1a14] mb-2">
               Climate Investors
             </h1>
